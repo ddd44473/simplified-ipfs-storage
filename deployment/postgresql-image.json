@@ -1,0 +1,9 @@
+{
+  "tag": "postgres:17.12-bookworm",
+  "digest": "sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7",
+  "pinned": "postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7",
+  "manifest_list_digest": "sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7",
+  "linux_amd64_manifest": "sha256:c7a16500f728a9c09731e772f228ee7a29615585e8019772f05b620522f62d03",
+  "resolved_at": "2026-12-12",
+  "registry": "docker.io/library/postgres"
+}

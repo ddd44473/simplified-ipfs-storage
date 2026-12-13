@@ -1,0 +1,103 @@
+# Isolated PostgreSQL-only stand for tasks 2.1-2.6.
+#
+# The application stack is intentionally not wired here yet: group 5 adds the
+# five-service Compose topology. This file starts only the two databases, with
+# no published ports, separate PGDATA volumes, pinned image and file secrets.
+#
+# Prepare a private directory outside the repository:
+#   install -d -m 0700 "$HOME/.config/ipfs-storage/secrets"
+# and place the four secret files there, each mode 0444. Then:
+#   IPFS_SECRETS_DIR="$HOME/.config/ipfs-storage/secrets" \
+#     docker compose -f compose.postgres.yaml up -d --wait
+name: simplified-ipfs-storage-postgres
+
+services:
+  postgres1:
+    image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    restart: "no"
+    environment:
+      POSTGRES_USER: ipfs_admin1
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres1_admin_password
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=trust"
+      IPFS_APP_ROLE: ipfs_node1
+      IPFS_APP_DB: ipfs
+      IPFS_APP_PASSWORD_FILE: /run/secrets/postgres1_app_password
+    command:
+      - postgres
+      - -c
+      - log_statement=none
+      - -c
+      - log_min_error_statement=panic
+      - -c
+      - log_min_duration_statement=-1
+      - -c
+      - log_parameter_max_length=0
+      - -c
+      - log_parameter_max_length_on_error=0
+      - -c
+      - lc_messages=C
+    volumes:
+      - node1-pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init-app.sh:/docker-entrypoint-initdb.d/10-init-app.sh:ro
+    secrets:
+      - postgres1_admin_password
+      - postgres1_app_password
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  postgres2:
+    image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    restart: "no"
+    environment:
+      POSTGRES_USER: ipfs_admin2
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres2_admin_password
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=trust"
+      IPFS_APP_ROLE: ipfs_node2
+      IPFS_APP_DB: ipfs
+      IPFS_APP_PASSWORD_FILE: /run/secrets/postgres2_app_password
+    command:
+      - postgres
+      - -c
+      - log_statement=none
+      - -c
+      - log_min_error_statement=panic
+      - -c
+      - log_min_duration_statement=-1
+      - -c
+      - log_parameter_max_length=0
+      - -c
+      - log_parameter_max_length_on_error=0
+      - -c
+      - lc_messages=C
+    volumes:
+      - node2-pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init-app.sh:/docker-entrypoint-initdb.d/10-init-app.sh:ro
+    secrets:
+      - postgres2_admin_password
+      - postgres2_app_password
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+volumes:
+  node1-pgdata:
+  node2-pgdata:
+
+secrets:
+  postgres1_admin_password:
+    file: ${IPFS_SECRETS_DIR:?IPFS_SECRETS_DIR must point to a private secrets directory}/postgres1_admin_password
+  postgres1_app_password:
+    file: ${IPFS_SECRETS_DIR:?IPFS_SECRETS_DIR must point to a private secrets directory}/postgres1_app_password
+  postgres2_admin_password:
+    file: ${IPFS_SECRETS_DIR:?IPFS_SECRETS_DIR must point to a private secrets directory}/postgres2_admin_password
+  postgres2_app_password:
+    file: ${IPFS_SECRETS_DIR:?IPFS_SECRETS_DIR must point to a private secrets directory}/postgres2_app_password

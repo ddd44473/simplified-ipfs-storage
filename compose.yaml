@@ -1,0 +1,100 @@
+name: simplified-ipfs-storage
+
+services:
+  node1:
+    image: simplified-ipfs-storage:0.1.0
+    build: .
+    command: ["node"]
+    environment:
+      - IPFS_PEER=http://node2:8000
+      - IPFS_SELF_URL=http://node1:8000
+      - IPFS_DB_HOST=postgres1
+      - IPFS_DB_USER=ipfs_node1
+      - IPFS_DB_NAME=ipfs
+      - IPFS_DB_PASSWORD_FILE=/run/secrets/postgres1_app_password
+    secrets:
+      - postgres1_app_password
+    depends_on:
+      postgres1:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8001:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: "no"
+
+  node2:
+    image: simplified-ipfs-storage:0.1.0
+    build: .
+    command: ["node"]
+    environment:
+      - IPFS_PEER=http://node1:8000
+      - IPFS_SELF_URL=http://node2:8000
+      - IPFS_REGISTRY_URL=http://node1:8000
+      - IPFS_DB_HOST=postgres2
+      - IPFS_DB_USER=ipfs_node2
+      - IPFS_DB_NAME=ipfs
+      - IPFS_DB_PASSWORD_FILE=/run/secrets/postgres2_app_password
+    secrets:
+      - postgres2_app_password
+    depends_on:
+      postgres2:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8002:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: "no"
+
+  uploader:
+    image: simplified-ipfs-storage:0.1.0
+    build: .
+    command: ["uploader"]
+    environment:
+      - IPFS_NODE_URL=http://node1:8000
+    ports:
+      - "127.0.0.1:8003:8000"
+    depends_on:
+      node1:
+        condition: service_healthy
+      node2:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: "no"
+
+  postgres1:
+    extends:
+      file: compose.postgres.yaml
+      service: postgres1
+
+  postgres2:
+    extends:
+      file: compose.postgres.yaml
+      service: postgres2
+
+volumes:
+  node1-pgdata:
+  node2-pgdata:
+
+secrets:
+  postgres1_admin_password:
+    file: ${IPFS_SECRETS_DIR:?IPFS_SECRETS_DIR must point to a private secrets directory}/postgres1_admin_password
+  postgres1_app_password:
+    file: ${IPFS_SECRETS_DIR:?IPFS_SECRETS_DIR must point to a private secrets directory}/postgres1_app_password
+  postgres2_admin_password:
+    file: ${IPFS_SECRETS_DIR:?IPFS_SECRETS_DIR must point to a private secrets directory}/postgres2_admin_password
+  postgres2_app_password:
+    file: ${IPFS_SECRETS_DIR:?IPFS_SECRETS_DIR must point to a private secrets directory}/postgres2_app_password

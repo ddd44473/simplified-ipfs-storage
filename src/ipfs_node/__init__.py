@@ -1,0 +1,1 @@
+"""Simplified IPFS node application."""

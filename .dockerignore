@@ -1,0 +1,12 @@
+# Only runtime sources and dependency manifests belong in the build context.
+**
+!Dockerfile
+!.dockerignore
+!pyproject.toml
+!uv.lock
+!entrypoint.sh
+!src/
+!src/**
+src/**/__pycache__/
+src/**/*.py[cod]
+src/**/*.egg-info/
